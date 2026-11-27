@@ -70,7 +70,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
             </Grid.RowDefinitions>
-            <TextBlock Style="{StaticResource Label}" Text="Vị trí"/>
+            <TextBlock Style="{StaticResource Label}" Text="Hiển thị bản dịch"/>
             <ComboBox x:Name="Position" Grid.Column="1" DisplayMemberPath="Value" SelectedValuePath="Key"/>
             <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Font / cỡ chữ"/>
             <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
@@ -84,6 +84,9 @@
             </StackPanel>
             <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Độ rộng tối thiểu (px)"/>
             <TextBox x:Name="MinWidthBox" Grid.Row="3" Grid.Column="1" Width="100" HorizontalAlignment="Left"/>
+            <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Nền khi thay thế chữ"/>
+            <TextBox x:Name="ReplaceBackgroundBox" Grid.Row="4" Grid.Column="1" Width="110" HorizontalAlignment="Left"
+                     ToolTip="Nền che chữ gốc ở chế độ 'Thay thế chữ trong vùng chọn'. Nên để gần đặc, vd #F2141414."/>
         </Grid>
         <CheckBox x:Name="ClickThrough" Content="Click xuyên qua overlay (tắt để có thể kéo overlay đi chỗ khác)"/>
         <CheckBox x:Name="ShowOriginal" Content="Hiện cả text gốc"/>

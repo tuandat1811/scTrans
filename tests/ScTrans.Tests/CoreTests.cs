@@ -103,8 +103,36 @@ public class HotkeyTests
     public void Rejects_invalid(string text) => Assert.False(Hotkey.TryParse(text, out _));
 }
 
+public class TextFitTests
+{
+    [Fact]
+    public void Returns_max_when_it_fits() =>
+        Assert.Equal(20, TextFit.LargestFitting(20, 8, _ => true));
+
+    [Fact]
+    public void Returns_min_when_nothing_fits() =>
+        Assert.Equal(8, TextFit.LargestFitting(20, 8, _ => false));
+
+    [Fact]
+    public void Finds_largest_size_that_fits()
+    {
+        // giả lập: chữ vừa khi cỡ ≤ 13.5
+        Assert.Equal(13.5, TextFit.LargestFitting(20, 8, s => s <= 13.5));
+        Assert.Equal(8.5, TextFit.LargestFitting(20, 8, s => s <= 8.7));
+    }
+}
+
 public class ConfigTests
 {
+    [Fact]
+    public void Unknown_display_mode_falls_back_to_default()
+    {
+        var cfg = new AppConfig { DisplayMode = "Nonsense" }.Normalize();
+        Assert.Equal(DisplayModes.BelowRegion, cfg.DisplayMode);
+        Assert.Equal(DisplayModes.ReplaceRegion, new AppConfig { DisplayMode = DisplayModes.ReplaceRegion }.Normalize().DisplayMode);
+        Assert.False(DisplayModes.UsesOverlay(DisplayModes.WindowOnly));
+    }
+
     [Fact]
     public void Round_trips_and_normalizes()
     {

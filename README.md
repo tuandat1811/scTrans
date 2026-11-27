@@ -28,6 +28,18 @@ dịch một lần, ẩn/hiện overlay, bản dịch gần nhất và lịch s�
 Đóng cửa sổ chỉ ẩn nó xuống khay hệ thống, app vẫn tiếp tục dịch; muốn tắt hẳn bấm **Thoát**.
 Chạy với `--minimized` (hoặc bật trong Cài đặt) để mở app mà không hiện cửa sổ chính.
 
+**Hiển thị bản dịch** (chọn ở cửa sổ chính, menu khay hoặc Cài đặt):
+
+| Chế độ | Kết quả |
+|---|---|
+| Thay thế chữ trong vùng chọn | Overlay đúng vị trí và kích thước vùng chọn, che chữ gốc bằng bản dịch; cỡ chữ tự co cho vừa khung. Khi chữ gốc đã ở ngôn ngữ đích thì không che. |
+| Overlay bên dưới vùng chọn | Bản dịch nằm ngay dưới vùng (hoặc trên nếu hết chỗ), vẫn thấy chữ gốc. Mặc định. |
+| Overlay tự do | Như trên nhưng ở vị trí bạn kéo thả. |
+| Chỉ trong cửa sổ scTrans | Không có overlay; bản dịch chỉ hiện trong cửa sổ chính. |
+
+Overlay không xuất hiện trong ảnh chụp màn hình nên scTrans vẫn đọc được chữ gốc bên dưới. Khi chạy `--debug`,
+ảnh overlay mới nhất được lưu ở `%APPDATA%\scTrans\logs\overlay-last.png`.
+
 | Phím tắt mặc định | Việc |
 |---|---|
 | `Ctrl+Shift+S` | Chọn vùng cần dịch (Esc / chuột phải để huỷ) |

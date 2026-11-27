@@ -15,10 +15,27 @@ public static class TranslatorModes
     public const string MyMemoryOnly = "MyMemoryOnly";
 }
 
-public static class OverlayPositions
+/// <summary>Cách hiển thị bản dịch.</summary>
+public static class DisplayModes
 {
+    /// <summary>Overlay đè đúng lên vùng chọn, che chữ gốc bằng bản dịch.</summary>
+    public const string ReplaceRegion = "ReplaceRegion";
+    /// <summary>Overlay nằm ngay dưới (hoặc trên) vùng chọn, không che chữ gốc.</summary>
     public const string BelowRegion = "BelowRegion";
+    /// <summary>Overlay ở vị trí tự do do người dùng kéo thả.</summary>
     public const string Floating = "Floating";
+    /// <summary>Không có overlay; bản dịch chỉ hiện trong cửa sổ scTrans.</summary>
+    public const string WindowOnly = "WindowOnly";
+
+    public static IReadOnlyDictionary<string, string> Labels { get; } = new Dictionary<string, string>
+    {
+        [ReplaceRegion] = "Thay thế chữ trong vùng chọn",
+        [BelowRegion] = "Overlay bên dưới vùng chọn",
+        [Floating] = "Overlay tự do (kéo thả)",
+        [WindowOnly] = "Chỉ trong cửa sổ scTrans",
+    };
+
+    public static bool UsesOverlay(string mode) => mode != WindowOnly;
 }
 
 public sealed class AppConfig
@@ -43,7 +60,9 @@ public sealed class AppConfig
     public bool StartMinimized { get; set; } = false;
 
     // --- Overlay ---
-    public string OverlayPosition { get; set; } = OverlayPositions.BelowRegion;
+    public string DisplayMode { get; set; } = DisplayModes.BelowRegion;
+    /// <summary>Nền của overlay ở chế độ thay thế; nên gần như đặc để che hẳn chữ gốc.</summary>
+    public string ReplaceBackground { get; set; } = "#F2141414";
     public int OverlayX { get; set; } = 100;
     public int OverlayY { get; set; } = 100;
     public int OverlayMinWidth { get; set; } = 320;
@@ -78,8 +97,8 @@ public sealed class AppConfig
         if (string.IsNullOrWhiteSpace(TargetLanguage)) TargetLanguage = "en";
         if (TranslatorMode is not (TranslatorModes.GoogleThenMyMemory or TranslatorModes.GoogleOnly or TranslatorModes.MyMemoryOnly))
             TranslatorMode = TranslatorModes.GoogleThenMyMemory;
-        if (OverlayPosition is not (OverlayPositions.BelowRegion or OverlayPositions.Floating))
-            OverlayPosition = OverlayPositions.BelowRegion;
+        if (!DisplayModes.Labels.ContainsKey(DisplayMode ?? ""))
+            DisplayMode = DisplayModes.BelowRegion;
         return this;
     }
 }

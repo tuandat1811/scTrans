@@ -29,6 +29,7 @@ public partial class MainWindow : Window
     public event Action? ToggleOverlayRequested;
     public event Action<string, string>? LanguagesChanged;
     public event Action<string>? EngineChanged;
+    public event Action<string>? DisplayModeChanged;
     public event Action? SettingsRequested;
     public event Action? OpenLogsRequested;
     public event Action? ExitRequested;
@@ -42,6 +43,7 @@ public partial class MainWindow : Window
             .Concat(LanguageCodes.Supported).ToList();
         TargetLang.ItemsSource = LanguageCodes.Supported;
         Engine.ItemsSource = EngineOptions;
+        DisplayMode.ItemsSource = DisplayModes.Labels;
         HistoryList.ItemsSource = _history;
         _history.CollectionChanged += (_, _) => UpdateHistoryHeader();
         UpdateHistoryHeader();
@@ -63,6 +65,7 @@ public partial class MainWindow : Window
             SourceLang.SelectedValue = cfg.SourceLanguage;
             TargetLang.SelectedValue = cfg.TargetLanguage;
             Engine.SelectedValue = cfg.TranslatorMode;
+            DisplayMode.SelectedValue = cfg.DisplayMode;
         }
         finally
         {
@@ -92,6 +95,7 @@ public partial class MainWindow : Window
         StatusPill.Background = (Brush)FindResource(monitoring ? "SuccessBgBrush" : "IdleBgBrush");
 
         OverlayButton.Content = overlayHidden ? "Hiện overlay" : "Ẩn overlay";
+        OverlayButton.IsEnabled = DisplayModes.UsesOverlay(cfg.DisplayMode);
         HotkeyHint.Text = $"{cfg.HotkeySelectRegion} chọn vùng  ·  {cfg.HotkeyToggleMonitoring} bật/tắt  ·  " +
                           $"{cfg.HotkeyTranslateOnce} dịch ngay  ·  {cfg.HotkeyToggleOverlay} ẩn overlay";
     }
@@ -200,6 +204,12 @@ public partial class MainWindow : Window
     {
         if (_updating || Engine.SelectedValue is not string mode) return;
         EngineChanged?.Invoke(mode);
+    }
+
+    private void OnDisplayModeChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_updating || DisplayMode.SelectedValue is not string mode) return;
+        DisplayModeChanged?.Invoke(mode);
     }
 
     private void OnCopyTranslation(object sender, RoutedEventArgs e) => CopySelected(h => h.Translated);

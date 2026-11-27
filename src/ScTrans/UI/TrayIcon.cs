@@ -18,6 +18,7 @@ public sealed class TrayIcon : IDisposable
     private readonly ToolStripMenuItem _overlay = new();
     private readonly ToolStripMenuItem _clickThrough = new("Click xuyên qua overlay");
     private readonly ToolStripMenuItem _target = new("Dịch sang");
+    private readonly ToolStripMenuItem _display = new("Hiển thị bản dịch");
 
     public event Action? OpenClicked;
     public event Action? SelectRegionClicked;
@@ -26,6 +27,7 @@ public sealed class TrayIcon : IDisposable
     public event Action? ToggleOverlayClicked;
     public event Action? ToggleClickThroughClicked;
     public event Action<string>? TargetLanguageClicked;
+    public event Action<string>? DisplayModeClicked;
     public event Action? SettingsClicked;
     public event Action? OpenLogsClicked;
     public event Action? ExitClicked;
@@ -45,6 +47,12 @@ public sealed class TrayIcon : IDisposable
             item.Click += (_, _) => TargetLanguageClicked?.Invoke(lang.Code);
             _target.DropDownItems.Add(item);
         }
+        foreach (var (mode, label) in DisplayModes.Labels)
+        {
+            var item = new ToolStripMenuItem(label) { Tag = mode };
+            item.Click += (_, _) => DisplayModeClicked?.Invoke(mode);
+            _display.DropDownItems.Add(item);
+        }
 
         var open = new ToolStripMenuItem("Mở scTrans", null, (_, _) => OpenClicked?.Invoke());
         open.Font = new Font(open.Font, FontStyle.Bold);
@@ -52,7 +60,7 @@ public sealed class TrayIcon : IDisposable
         [
             open, new ToolStripSeparator(),
             _select, _monitor, _once, new ToolStripSeparator(),
-            _overlay, _clickThrough, _target, new ToolStripSeparator(),
+            _display, _overlay, _clickThrough, _target, new ToolStripSeparator(),
             new ToolStripMenuItem("Cài đặt…", null, (_, _) => SettingsClicked?.Invoke()),
             new ToolStripMenuItem("Mở thư mục log", null, (_, _) => OpenLogsClicked?.Invoke()),
             new ToolStripMenuItem("Thoát", null, (_, _) => ExitClicked?.Invoke()),
@@ -76,6 +84,11 @@ public sealed class TrayIcon : IDisposable
         _once.Text = $"Dịch một lần ({cfg.HotkeyTranslateOnce})";
         _overlay.Text = (overlayHidden ? "Hiện overlay" : "Ẩn overlay") + $" ({cfg.HotkeyToggleOverlay})";
         _clickThrough.Checked = cfg.ClickThrough;
+        bool usesOverlay = DisplayModes.UsesOverlay(cfg.DisplayMode);
+        _overlay.Enabled = usesOverlay;
+        _clickThrough.Enabled = usesOverlay;
+        foreach (ToolStripMenuItem item in _display.DropDownItems)
+            item.Checked = (string)item.Tag! == cfg.DisplayMode;
         foreach (ToolStripMenuItem item in _target.DropDownItems)
             item.Checked = (string)item.Tag! == cfg.TargetLanguage;
         _icon.Text = monitoring ? $"scTrans — đang theo dõi (→ {cfg.TargetLanguage})" : "scTrans — tạm dừng";

@@ -26,11 +26,7 @@ public partial class SettingsWindow : Window
             [TranslatorModes.MyMemoryOnly] = "Chỉ MyMemory (miễn phí, ~5.000 ký tự/ngày)",
         };
         Upscale.ItemsSource = new Dictionary<int, string> { [0] = "Tự động", [1] = "1× (không)", [2] = "2×", [3] = "3×" };
-        Position.ItemsSource = new Dictionary<string, string>
-        {
-            [OverlayPositions.BelowRegion] = "Dưới vùng theo dõi",
-            [OverlayPositions.Floating] = "Tự do (kéo thả)",
-        };
+        Position.ItemsSource = DisplayModes.Labels;
 
         SourceLang.SelectedValue = _config.SourceLanguage;
         TargetLang.SelectedValue = _config.TargetLanguage;
@@ -43,7 +39,8 @@ public partial class SettingsWindow : Window
         ClearWhenEmpty.IsChecked = _config.ClearOverlayWhenNoText;
         AutoStart.IsChecked = _config.AutoStartMonitoring;
         StartMinimized.IsChecked = _config.StartMinimized;
-        Position.SelectedValue = _config.OverlayPosition;
+        Position.SelectedValue = _config.DisplayMode;
+        ReplaceBackgroundBox.Text = _config.ReplaceBackground;
         FontFamilyBox.Text = _config.OverlayFontFamily;
         FontSizeBox.Text = _config.OverlayFontSize.ToString();
         TextColorBox.Text = _config.OverlayTextColor;
@@ -67,7 +64,9 @@ public partial class SettingsWindow : Window
         c.TargetLanguage = TargetLang.SelectedValue as string ?? "en";
         c.TranslatorMode = Engine.SelectedValue as string ?? TranslatorModes.GoogleThenMyMemory;
         c.OcrUpscale = Upscale.SelectedValue is int up ? up : 0;
-        c.OverlayPosition = Position.SelectedValue as string ?? OverlayPositions.BelowRegion;
+        c.DisplayMode = Position.SelectedValue as string ?? DisplayModes.BelowRegion;
+        if (IsColor(ReplaceBackgroundBox.Text)) c.ReplaceBackground = ReplaceBackgroundBox.Text.Trim();
+        else errors.Add("Màu nền khi thay thế chữ không hợp lệ.");
 
         if (int.TryParse(ScanInterval.Text, out var scan)) c.ScanIntervalMs = scan; else errors.Add("Chu kỳ quét phải là số.");
         if (int.TryParse(StableFrames.Text, out var stable)) c.StableFrames = stable; else errors.Add("Số lần ổn định phải là số.");

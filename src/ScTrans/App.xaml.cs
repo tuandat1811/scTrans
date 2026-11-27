@@ -80,6 +80,7 @@ public partial class App : Application
         _main.ToggleOverlayRequested += ToggleOverlay;
         _main.LanguagesChanged += (src, tgt) => UpdateConfig(c => { c.SourceLanguage = src; c.TargetLanguage = tgt; });
         _main.EngineChanged += mode => UpdateConfig(c => c.TranslatorMode = mode);
+        _main.DisplayModeChanged += SetDisplayMode;
         _main.SettingsRequested += OpenSettings;
         _main.OpenLogsRequested += OpenLogs;
         _main.ExitRequested += () => Shutdown();
@@ -93,6 +94,7 @@ public partial class App : Application
         _tray.ToggleOverlayClicked += ToggleOverlay;
         _tray.ToggleClickThroughClicked += () => UpdateConfig(c => c.ClickThrough = !c.ClickThrough);
         _tray.TargetLanguageClicked += code => UpdateConfig(c => c.TargetLanguage = code);
+        _tray.DisplayModeClicked += SetDisplayMode;
         _tray.SettingsClicked += OpenSettings;
         _tray.OpenLogsClicked += OpenLogs;
         _tray.ExitClicked += () => Shutdown();
@@ -201,6 +203,7 @@ public partial class App : Application
     {
         if (Config.Region is null) { SelectRegion(); return; }
         if (_overlay.UserHidden) _overlay.SetUserHidden(false);
+        if (Config.DisplayMode == DisplayModes.WindowOnly && !_main.IsVisible) _main.ShowAndActivate();
         await _pipeline.TranslateOnceAsync();
     }
 
@@ -210,11 +213,18 @@ public partial class App : Application
         RefreshTray();
     }
 
+    private void SetDisplayMode(string mode)
+    {
+        UpdateConfig(c => c.DisplayMode = mode);
+        // Chọn một chế độ overlay nghĩa là muốn thấy overlay.
+        if (DisplayModes.UsesOverlay(mode) && _overlay.UserHidden) ToggleOverlay();
+    }
+
     private void OnOverlayMoved(int x, int y) => UpdateConfig(c =>
     {
         c.OverlayX = x;
         c.OverlayY = y;
-        c.OverlayPosition = OverlayPositions.Floating;
+        c.DisplayMode = DisplayModes.Floating;
     });
 
     private void OpenSettings()
@@ -256,6 +266,9 @@ public partial class App : Application
             RegisterHotkeys();
 
         _overlay.ApplyConfig(updated);
+        // Chế độ "chỉ trong cửa sổ" thì cửa sổ chính phải hiện để thấy bản dịch.
+        if (updated.DisplayMode == DisplayModes.WindowOnly && old.DisplayMode != DisplayModes.WindowOnly)
+            _main.ShowAndActivate();
         RefreshTray();
     }
 

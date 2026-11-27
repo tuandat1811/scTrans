@@ -92,15 +92,22 @@
             </Border>
         </Grid>
 
-        <!-- Hành động -->
-        <WrapPanel Grid.Row="2" Margin="0,0,0,12">
+        <!-- Hành động + cách hiển thị -->
+        <DockPanel Grid.Row="2" Margin="0,0,0,12" LastChildFill="False">
             <Button x:Name="ToggleButton" Style="{StaticResource PrimaryButton}" MinWidth="160"
                     Content="Bắt đầu theo dõi" Click="OnToggleMonitoring"/>
             <Button x:Name="OnceButton" Style="{StaticResource BaseButton}" Margin="8,0,0,0"
                     Content="Dịch một lần" Click="OnTranslateOnce"/>
             <Button x:Name="OverlayButton" Style="{StaticResource BaseButton}" Margin="8,0,0,0"
                     Content="Ẩn overlay" Click="OnToggleOverlay"/>
-        </WrapPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Hiển thị" Foreground="{StaticResource MutedBrush}"
+                           VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox x:Name="DisplayMode" Width="230" Padding="6,4"
+                          DisplayMemberPath="Value" SelectedValuePath="Key"
+                          SelectionChanged="OnDisplayModeChanged"/>
+            </StackPanel>
+        </DockPanel>
 
         <!-- Bản dịch gần nhất -->
         <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,0,0,12">

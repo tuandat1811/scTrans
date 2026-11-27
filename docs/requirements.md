@@ -105,7 +105,7 @@ Mức ưu tiên: **P0** = bắt buộc cho MVP, **P1** = nên có, **P2** = có 
 |---|---|---|
 | FR-OVL-01 | Hiển thị bản dịch trong cửa sổ overlay luôn-ở-trên (topmost), không chiếm focus của ứng dụng đang dùng. | P0 |
 | FR-OVL-02 | Chế độ **click-through**: chuột/bàn phím đi xuyên qua overlay tới ứng dụng bên dưới (bật/tắt được). | P0 |
-| FR-OVL-03 | Các chế độ vị trí: (a) ngay dưới/trên vùng theo dõi; (b) cửa sổ nổi kéo thả tự do; (c) **đè lên đúng vị trí chữ gốc** (dùng bounding box từ FR-OCR-04). | (a)(b) P0, (c) P1 |
+| FR-OVL-03 | Các chế độ hiển thị: (a) ngay dưới/trên vùng theo dõi; (b) cửa sổ nổi kéo thả tự do; (c) **thay thế cả vùng chọn**: overlay cùng vị trí/kích thước vùng, nền gần đặc che chữ gốc, bản dịch tự co cỡ chữ cho vừa; (d) **chỉ trong cửa sổ phần mềm**, không overlay; (e) chỉ che đúng từng dòng chữ gốc (dùng bounding box từ FR-OCR-04). | (a)(b)(c)(d) P0 — đã làm, (e) P1 |
 | FR-OVL-04 | Tuỳ chỉnh: font, cỡ chữ, màu chữ, màu nền, độ trong suốt, viền/bóng chữ, độ rộng tối đa. | P0 (cơ bản) / P1 (đầy đủ) |
 | FR-OVL-05 | Tuỳ chọn hiển thị song song text gốc + bản dịch. | P1 |
 | FR-OVL-06 | Tự ẩn overlay sau X giây không có text mới (cấu hình được, mặc định: không tự ẩn). | P1 |

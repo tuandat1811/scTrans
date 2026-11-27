@@ -12,7 +12,7 @@
         SizeToContent="Height"
         Width="400">
     <Border x:Name="Root" CornerRadius="6" Padding="12,8" Background="#C8101010">
-        <StackPanel>
+        <StackPanel x:Name="ContentPanel">
             <TextBlock x:Name="OriginalText" TextWrapping="Wrap" Foreground="#FFB8B8B8"
                        Margin="0,0,0,4" Visibility="Collapsed"/>
             <TextBlock x:Name="TranslatedText" TextWrapping="Wrap" Foreground="White">
