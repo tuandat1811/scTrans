@@ -1,0 +1,71 @@
+# scTrans — dịch chữ trên màn hình bằng overlay
+
+Chọn một vùng màn hình (giống Snipping Tool); mỗi khi chữ trong vùng thay đổi, scTrans tự đọc chữ (Windows OCR),
+nhận ngôn ngữ và dịch (mặc định sang tiếng Anh), rồi hiện bản dịch ngay dưới vùng đó. Dành cho game và video.
+
+Yêu cầu chi tiết: [docs/requirements.md](docs/requirements.md).
+
+## Chạy
+
+Cần Windows 10 2004+ / Windows 11 và .NET 10 SDK.
+
+```powershell
+dotnet run --project src/ScTrans
+```
+
+Bản portable (một thư mục, không cần cài .NET trên máy chạy):
+
+```powershell
+dotnet publish src/ScTrans -c Release -r win-x64 --self-contained -o publish
+```
+
+Thêm `--debug` khi chạy `scTrans.exe` để log ghi cả text OCR và bản dịch.
+
+## Sử dụng
+
+| Phím tắt mặc định | Việc |
+|---|---|
+| `Ctrl+Shift+S` | Chọn vùng cần dịch (Esc / chuột phải để huỷ) |
+| `Ctrl+Shift+T` | Bật / tắt theo dõi |
+| `Ctrl+Shift+D` | Dịch một lần ngay bây giờ |
+| `Ctrl+Shift+H` | Ẩn / hiện overlay |
+
+- Chuột phải icon **文** ở khay hệ thống: đổi ngôn ngữ đích, cài đặt, mở log, thoát.
+- Muốn kéo overlay đi chỗ khác: bỏ "Click xuyên qua overlay" trong menu khay, kéo overlay, rồi bật lại.
+- Game phải chạy ở chế độ **Borderless** hoặc **Windowed** (overlay không hiện được trên fullscreen exclusive).
+
+## Engine
+
+- **OCR:** Windows.Media.Ocr (offline). Chỉ đọc được ngôn ngữ đã cài gói OCR trong Windows; Windows OCR không hỗ trợ tiếng Việt.
+  Cài thêm (PowerShell chạy Admin), ví dụ tiếng Hàn:
+
+  ```powershell
+  Add-WindowsCapability -Online -Name "Language.OCR~~~ko-KR~0.0.1.0"
+  ```
+
+- **Dịch:** Google Dịch miễn phí (không cần key) → tự chuyển sang MyMemory khi Google lỗi hoặc bị giới hạn.
+  Cả hai đều là dịch vụ online: chỉ text (không phải ảnh) được gửi đi.
+
+## Dữ liệu
+
+- Cấu hình: `%APPDATA%\scTrans\config.json`
+- Log (giữ 7 ngày): `%APPDATA%\scTrans\logs`
+
+## Test
+
+```powershell
+dotnet test
+```
+
+Gồm cả test gọi Google/MyMemory thật qua mạng (`Category=Network`); bỏ qua chúng bằng `--filter Category!=Network`.
+
+## Cấu trúc
+
+```
+src/ScTrans/
+  Core/          cấu hình, chụp màn hình, phát hiện thay đổi, OCR, phát hiện ngôn ngữ, pipeline
+  Translation/   Google, MyMemory, fallback, cache
+  UI/            chọn vùng, overlay, khay hệ thống, cài đặt
+  Native/        Win32 interop, phím tắt toàn cục
+tests/ScTrans.Tests/
+```
