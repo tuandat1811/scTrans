@@ -9,6 +9,7 @@ public class LanguageDetectorTests
     [InlineData("おはようございます、今日はいい天気ですね", "ja")]
     [InlineData("勇者よ、魔王を倒してくれ", "ja")]
     [InlineData("你好，我们今天去哪里吃饭", "zh")]
+    [InlineData("速个イ壬务非常危险，清小心", "zh")] // chữ Trung bị OCR tiếng Nhật đọc lẫn 1 kana
     [InlineData("안녕하세요 만나서 반갑습니다", "ko")]
     [InlineData("Привет, как у тебя дела?", "ru")]
     [InlineData("Xin chào, hôm nay bạn thế nào?", "vi")]

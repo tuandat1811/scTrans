@@ -4,6 +4,12 @@ namespace ScTrans.Core;
 public readonly record struct ScriptStats(int Letters, int Latin, int Cyrillic, int Han, int Kana, int Hangul)
 {
     public int Cjk => Han + Kana + Hangul;
+
+    /// <summary>
+    /// Câu tiếng Nhật thật luôn có nhiều kana (trợ từ, đuôi động từ). Vài ký tự kana lẻ trong
+    /// một câu toàn chữ Hán thường là do OCR tiếng Nhật đọc sai chữ Trung.
+    /// </summary>
+    public bool LooksJapanese => Kana > 0 && Kana >= (Han + Kana) * 0.15;
     public double Ratio(int count) => Letters == 0 ? 0 : (double)count / Letters;
 
     public static ScriptStats Of(string? text)

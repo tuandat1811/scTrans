@@ -17,6 +17,7 @@ public partial class App : Application
     private RegionBorderWindow _border = null!;
     private TrayIcon _tray = null!;
     private HotkeyManager _hotkeys = null!;
+    private MainWindow _main = null!;
     private bool _selecting;
     private SettingsWindow? _settings;
 
@@ -59,11 +60,33 @@ public partial class App : Application
         _border = new RegionBorderWindow();
 
         _pipeline = new TranslationPipeline(() => Config, _ocr, TranslatorFactory.Create(Config.TranslatorMode));
-        _pipeline.Updated += u => Dispatcher.BeginInvoke(() => _overlay.ShowUpdate(u));
-        _pipeline.StatusChanged += (msg, err) => Dispatcher.BeginInvoke(() => _overlay.ShowStatus(msg, err));
+        _pipeline.Updated += u => Dispatcher.BeginInvoke(() =>
+        {
+            _overlay.ShowUpdate(u);
+            _main.AddUpdate(u);
+        });
+        _pipeline.StatusChanged += (msg, err) => Dispatcher.BeginInvoke(() =>
+        {
+            _overlay.ShowStatus(msg, err);
+            _main.SetStatus(msg, err);
+        });
         _pipeline.RunningChanged += _ => Dispatcher.BeginInvoke(RefreshTray);
 
+        _main = new MainWindow();
+        _main.SelectRegionRequested += SelectRegion;
+        _main.ShowRegionRequested += () => { if (Config.Region is { } r) _border.Flash(r, TimeSpan.FromSeconds(1.5)); };
+        _main.ToggleMonitoringRequested += ToggleMonitoring;
+        _main.TranslateOnceRequested += TranslateOnce;
+        _main.ToggleOverlayRequested += ToggleOverlay;
+        _main.LanguagesChanged += (src, tgt) => UpdateConfig(c => { c.SourceLanguage = src; c.TargetLanguage = tgt; });
+        _main.EngineChanged += mode => UpdateConfig(c => c.TranslatorMode = mode);
+        _main.SettingsRequested += OpenSettings;
+        _main.OpenLogsRequested += OpenLogs;
+        _main.ExitRequested += () => Shutdown();
+        _main.HiddenToTray += () => _tray.Notify("scTrans vẫn đang chạy", "Mở lại từ icon 文 ở khay hệ thống. Chọn Thoát để tắt hẳn.");
+
         _tray = new TrayIcon();
+        _tray.OpenClicked += () => _main.ShowAndActivate();
         _tray.SelectRegionClicked += SelectRegion;
         _tray.ToggleMonitoringClicked += ToggleMonitoring;
         _tray.TranslateOnceClicked += TranslateOnce;
@@ -71,25 +94,38 @@ public partial class App : Application
         _tray.ToggleClickThroughClicked += () => UpdateConfig(c => c.ClickThrough = !c.ClickThrough);
         _tray.TargetLanguageClicked += code => UpdateConfig(c => c.TargetLanguage = code);
         _tray.SettingsClicked += OpenSettings;
-        _tray.OpenLogsClicked += () =>
-        {
-            Directory.CreateDirectory(AppPaths.LogDir);
-            Process.Start(new ProcessStartInfo("explorer.exe", AppPaths.LogDir) { UseShellExecute = true });
-        };
+        _tray.OpenLogsClicked += OpenLogs;
         _tray.ExitClicked += () => Shutdown();
 
         _hotkeys = new HotkeyManager();
         RegisterHotkeys();
 
+        bool startHidden = Config.StartMinimized || e.Args.Contains("--minimized");
+        if (!startHidden) _main.Show();
+
         if (_ocr.AvailableLanguages.Count == 0)
-            _tray.Notify("scTrans", "Windows chưa cài bộ OCR nào. Hãy cài gói ngôn ngữ (xem Cài đặt).", isError: true);
+        {
+            const string msg = "Windows chưa cài bộ OCR nào. Hãy cài gói ngôn ngữ (xem Cài đặt).";
+            _tray.Notify("scTrans", msg, isError: true);
+            _main.SetStatus(msg, true);
+        }
 
         if (Config.Region is null)
-            _tray.Notify("scTrans", $"Nhấn {Config.HotkeySelectRegion} để chọn vùng màn hình cần dịch.");
+        {
+            if (startHidden) _tray.Notify("scTrans", $"Nhấn {Config.HotkeySelectRegion} để chọn vùng màn hình cần dịch.");
+        }
         else if (Config.AutoStartMonitoring)
+        {
             _pipeline.Start();
+        }
 
         RefreshTray();
+    }
+
+    private static void OpenLogs()
+    {
+        Directory.CreateDirectory(AppPaths.LogDir);
+        Process.Start(new ProcessStartInfo("explorer.exe", AppPaths.LogDir) { UseShellExecute = true });
     }
 
     private void RegisterHotkeys()
@@ -110,9 +146,17 @@ public partial class App : Application
         if (_selecting) return;
         _selecting = true;
         bool wasRunning = _pipeline.IsRunning;
+        bool mainWasVisible = _main.IsVisible;
         _pipeline.Stop();
         try
         {
+            // Ẩn cửa sổ chính để nó không che màn hình cần chọn.
+            if (mainWasVisible)
+            {
+                _main.Hide();
+                Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+                Thread.Sleep(150); // chờ hiệu ứng ẩn cửa sổ của Windows
+            }
             var region = RegionSelectorForm.SelectRegion();
             if (region is not null)
             {
@@ -130,6 +174,7 @@ public partial class App : Application
         finally
         {
             _selecting = false;
+            if (mainWasVisible) _main.ShowAndActivate();
             RefreshTray();
         }
     }
@@ -175,7 +220,8 @@ public partial class App : Application
     private void OpenSettings()
     {
         if (_settings is not null) { _settings.Activate(); return; }
-        _settings = new SettingsWindow(Config, _ocr.AvailableLanguagesText) { Icon = null };
+        _settings = new SettingsWindow(Config, _ocr.AvailableLanguagesText);
+        if (_main.IsVisible) _settings.Owner = _main;
         try
         {
             if (_settings.ShowDialog() == true && _settings.Result is { } updated)
@@ -213,11 +259,18 @@ public partial class App : Application
         RefreshTray();
     }
 
-    private void RefreshTray() => _tray?.Refresh(Config, _pipeline?.IsRunning == true, _overlay?.UserHidden == true);
+    private void RefreshTray()
+    {
+        bool running = _pipeline?.IsRunning == true;
+        bool overlayHidden = _overlay?.UserHidden == true;
+        _tray?.Refresh(Config, running, overlayHidden);
+        _main?.SetState(Config, running, overlayHidden);
+    }
 
     protected override void OnExit(ExitEventArgs e)
     {
         Log.Info("Thoát scTrans");
+        _main?.CloseForExit();
         _pipeline?.Dispose();
         _hotkeys?.Dispose();
         _tray?.Dispose();

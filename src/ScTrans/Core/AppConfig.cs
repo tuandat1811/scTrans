@@ -39,6 +39,8 @@ public sealed class AppConfig
     public int OcrUpscale { get; set; } = 0;
     public bool ClearOverlayWhenNoText { get; set; } = true;
     public bool AutoStartMonitoring { get; set; } = true;
+    /// <summary>Mở app mà không hiện cửa sổ chính (chỉ có icon ở khay).</summary>
+    public bool StartMinimized { get; set; } = false;
 
     // --- Overlay ---
     public string OverlayPosition { get; set; } = OverlayPositions.BelowRegion;

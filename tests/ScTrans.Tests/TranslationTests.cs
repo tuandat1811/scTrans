@@ -130,6 +130,13 @@ public class LiveTranslatorTests
     }
 
     [Fact]
+    public async Task Google_detects_chinese_with_ocr_noise()
+    {
+        var r = await new GoogleFreeTranslator().TranslateAsync("速个イ壬务非常危险，清小心", "auto", "en", default);
+        Assert.Equal("zh-CN", r.DetectedSource);
+    }
+
+    [Fact]
     public async Task Google_translates_to_vietnamese()
     {
         var r = await new GoogleFreeTranslator().TranslateAsync("Thank you very much", "auto", "vi", default);

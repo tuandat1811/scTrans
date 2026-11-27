@@ -42,6 +42,7 @@ public partial class SettingsWindow : Window
             "\nThiếu ngôn ngữ? Chạy PowerShell (Admin): Add-WindowsCapability -Online -Name \"Language.OCR~~~ja-JP~0.0.1.0\"";
         ClearWhenEmpty.IsChecked = _config.ClearOverlayWhenNoText;
         AutoStart.IsChecked = _config.AutoStartMonitoring;
+        StartMinimized.IsChecked = _config.StartMinimized;
         Position.SelectedValue = _config.OverlayPosition;
         FontFamilyBox.Text = _config.OverlayFontFamily;
         FontSizeBox.Text = _config.OverlayFontSize.ToString();
@@ -79,6 +80,7 @@ public partial class SettingsWindow : Window
 
         c.ClearOverlayWhenNoText = ClearWhenEmpty.IsChecked == true;
         c.AutoStartMonitoring = AutoStart.IsChecked == true;
+        c.StartMinimized = StartMinimized.IsChecked == true;
         c.ClickThrough = ClickThrough.IsChecked == true;
         c.ShowOriginal = ShowOriginal.IsChecked == true;
         c.ShowLanguageLabel = ShowLabel.IsChecked == true;

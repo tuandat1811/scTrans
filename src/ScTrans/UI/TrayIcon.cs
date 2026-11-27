@@ -19,6 +19,7 @@ public sealed class TrayIcon : IDisposable
     private readonly ToolStripMenuItem _clickThrough = new("Click xuyên qua overlay");
     private readonly ToolStripMenuItem _target = new("Dịch sang");
 
+    public event Action? OpenClicked;
     public event Action? SelectRegionClicked;
     public event Action? ToggleMonitoringClicked;
     public event Action? TranslateOnceClicked;
@@ -45,8 +46,11 @@ public sealed class TrayIcon : IDisposable
             _target.DropDownItems.Add(item);
         }
 
+        var open = new ToolStripMenuItem("Mở scTrans", null, (_, _) => OpenClicked?.Invoke());
+        open.Font = new Font(open.Font, FontStyle.Bold);
         menu.Items.AddRange(
         [
+            open, new ToolStripSeparator(),
             _select, _monitor, _once, new ToolStripSeparator(),
             _overlay, _clickThrough, _target, new ToolStripSeparator(),
             new ToolStripMenuItem("Cài đặt…", null, (_, _) => SettingsClicked?.Invoke()),
@@ -61,7 +65,7 @@ public sealed class TrayIcon : IDisposable
             ContextMenuStrip = menu,
             Visible = true,
         };
-        _icon.DoubleClick += (_, _) => SettingsClicked?.Invoke();
+        _icon.DoubleClick += (_, _) => OpenClicked?.Invoke();
     }
 
     public void Refresh(AppConfig cfg, bool monitoring, bool overlayHidden)

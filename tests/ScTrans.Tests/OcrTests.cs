@@ -43,6 +43,26 @@ public class OcrTests
     }
 
     [Fact]
+    public async Task Chinese_is_not_read_with_japanese_recognizer()
+    {
+        if (!_ocr.HasRecognizerFor("zh-CN") || !_ocr.HasRecognizerFor("ja")) return;
+        using var bmp = Render("这个任务非常危险，请小心", "Microsoft YaHei", Color.White, Color.FromArgb(25, 25, 35));
+        var r = await _ocr.RecognizeAsync(bmp, LanguageCodes.Auto, 0);
+        Assert.StartsWith("zh", r.RecognizerTag);
+        Assert.True(TextUtil.Similarity("这个任务非常危险，请小心", r.Text) >= 0.8, r.Text);
+    }
+
+    [Fact]
+    public async Task Japanese_is_read_with_japanese_recognizer()
+    {
+        if (!_ocr.HasRecognizerFor("ja")) return;
+        using var bmp = Render("勇者よ、魔王を倒してくれ", "Yu Gothic", Color.White, Color.FromArgb(25, 25, 35));
+        var r = await _ocr.RecognizeAsync(bmp, LanguageCodes.Auto, 0);
+        Assert.Equal("ja", r.RecognizerTag);
+        Assert.Equal("ja", LanguageDetector.Detect(r.Text));
+    }
+
+    [Fact]
     public async Task Change_detector_sees_text_change_but_not_identical_frames()
     {
         var detector = new ChangeDetector();

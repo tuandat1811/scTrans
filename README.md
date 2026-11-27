@@ -23,6 +23,11 @@ Thêm `--debug` khi chạy `scTrans.exe` để log ghi cả text OCR và bản d
 
 ## Sử dụng
 
+Cửa sổ chính có: chọn vùng / hiện lại vùng, chọn ngôn ngữ nguồn → đích và engine, nút bắt đầu/dừng theo dõi,
+dịch một lần, ẩn/hiện overlay, bản dịch gần nhất và lịch sử trong phiên (chuột phải để copy).
+Đóng cửa sổ chỉ ẩn nó xuống khay hệ thống, app vẫn tiếp tục dịch; muốn tắt hẳn bấm **Thoát**.
+Chạy với `--minimized` (hoặc bật trong Cài đặt) để mở app mà không hiện cửa sổ chính.
+
 | Phím tắt mặc định | Việc |
 |---|---|
 | `Ctrl+Shift+S` | Chọn vùng cần dịch (Esc / chuột phải để huỷ) |
@@ -30,7 +35,7 @@ Thêm `--debug` khi chạy `scTrans.exe` để log ghi cả text OCR và bản d
 | `Ctrl+Shift+D` | Dịch một lần ngay bây giờ |
 | `Ctrl+Shift+H` | Ẩn / hiện overlay |
 
-- Chuột phải icon **文** ở khay hệ thống: đổi ngôn ngữ đích, cài đặt, mở log, thoát.
+- Nháy đúp icon **文** ở khay hệ thống để mở cửa sổ chính; chuột phải để đổi ngôn ngữ đích, cài đặt, mở log, thoát.
 - Muốn kéo overlay đi chỗ khác: bỏ "Click xuyên qua overlay" trong menu khay, kéo overlay, rồi bật lại.
 - Game phải chạy ở chế độ **Borderless** hoặc **Windowed** (overlay không hiện được trên fullscreen exclusive).
 

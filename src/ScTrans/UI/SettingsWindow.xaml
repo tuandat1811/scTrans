@@ -59,6 +59,7 @@
         </Grid>
         <CheckBox x:Name="ClearWhenEmpty" Content="Ẩn bản dịch khi chữ trong vùng biến mất"/>
         <CheckBox x:Name="AutoStart" Content="Tự bắt đầu theo dõi khi mở scTrans"/>
+        <CheckBox x:Name="StartMinimized" Content="Khi mở scTrans, chỉ hiện icon ở khay (không mở cửa sổ chính)"/>
 
         <TextBlock Style="{StaticResource Header}" Text="Overlay"/>
         <Grid>

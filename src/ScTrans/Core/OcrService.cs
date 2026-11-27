@@ -50,7 +50,7 @@ public sealed class OcrService
             {
                 string? better =
                     s.Hangul > s.Kana && s.Hangul > 0 ? FindTag("ko") :
-                    s.Kana > 0 ? FindTag("ja") :
+                    s.LooksJapanese ? FindTag("ja") :
                     FindTag("zh-CN") ?? FindTag("zh-TW");
                 if (better is not null && better != firstCjk)
                     return new OcrOutcome(await RunAsync(better, sb, ct), better);

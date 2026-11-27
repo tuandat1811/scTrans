@@ -29,7 +29,7 @@ public static class LanguageDetector
         if (s.Letters == 0) return LanguageCodes.Auto;
 
         if (s.Ratio(s.Hangul) >= 0.3) return "ko";
-        if (s.Kana > 0 && s.Ratio(s.Kana + s.Han) >= 0.3) return "ja";
+        if (s.LooksJapanese && s.Ratio(s.Kana + s.Han) >= 0.3) return "ja";
         if (s.Ratio(s.Han) >= 0.3) return "zh";
         if (s.Ratio(s.Cyrillic) >= 0.5) return "ru";
         if (s.Ratio(s.Latin) < 0.5) return LanguageCodes.Auto;
