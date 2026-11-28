@@ -75,6 +75,75 @@ public class OcrTests
         await Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Tái hiện vòng lặp dịch: cửa sổ của chính scTrans nằm trong vùng chọn thì không được OCR lại chữ trên nó.
+    /// Hiện một cửa sổ thật (thuộc process test = "chính app") trong ~1 giây.
+    /// </summary>
+    [Fact]
+    public void Own_windows_are_masked_from_capture()
+    {
+        if (!_ocr.HasRecognizerFor("en")) return;
+        string? plain = null, masked = null;
+        Exception? error = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var area = System.Windows.Forms.Screen.PrimaryScreen!.WorkingArea;
+                var bounds = new Rectangle(area.X + 80, area.Y + 80, 640, 110);
+                using var form = new System.Windows.Forms.Form
+                {
+                    FormBorderStyle = System.Windows.Forms.FormBorderStyle.None,
+                    StartPosition = System.Windows.Forms.FormStartPosition.Manual,
+                    Bounds = bounds,
+                    TopMost = true,
+                    ShowInTaskbar = false,
+                    BackColor = Color.White,
+                };
+                form.Controls.Add(new System.Windows.Forms.Label
+                {
+                    Text = "The dragon is coming tonight",
+                    Font = new Font("Segoe UI", 28, GraphicsUnit.Pixel),
+                    ForeColor = Color.Black,
+                    AutoSize = true,
+                    Location = new Point(10, 30),
+                });
+                form.Show();
+                for (int i = 0; i < 20; i++) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(25); }
+
+                var region = new RegionRect(bounds.X, bounds.Y, bounds.Width, bounds.Height);
+                using (var a = ScreenCapture.Capture(region))
+                    plain = _ocr.RecognizeAsync(a, "en", 0).GetAwaiter().GetResult().Text;
+                using (var b = ScreenCapture.Capture(region, maskOwnWindows: true))
+                    masked = _ocr.RecognizeAsync(b, "en", 0).GetAwaiter().GetResult().Text;
+                form.Close();
+            }
+            catch (Exception ex) { error = ex; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        Assert.Null(error);
+        Assert.Contains("dragon", plain, StringComparison.OrdinalIgnoreCase); // không che: đọc được chữ của chính mình
+        Assert.Equal("", masked!.Trim());                                       // có che: không còn gì để dịch lại
+    }
+
+    [Fact]
+    public void Mask_only_covers_the_intersection()
+    {
+        using var bmp = new Bitmap(100, 50);
+        using var g = Graphics.FromImage(bmp);
+        g.Clear(Color.Black);
+        var region = new RegionRect(1000, 500, 100, 50);
+        int n = ScreenCapture.MaskRects(g, region, [new Rectangle(1050, 400, 500, 120), new Rectangle(0, 0, 10, 10)]);
+        Assert.Equal(1, n);
+        Assert.Equal(Color.Black.ToArgb(), bmp.GetPixel(49, 10).ToArgb());
+        Assert.NotEqual(Color.Black.ToArgb(), bmp.GetPixel(50, 10).ToArgb());
+        Assert.NotEqual(Color.Black.ToArgb(), bmp.GetPixel(99, 19).ToArgb());
+        Assert.Equal(Color.Black.ToArgb(), bmp.GetPixel(99, 20).ToArgb());
+    }
+
     [Fact]
     public void Detects_black_frame()
     {

@@ -102,7 +102,7 @@ public sealed class TranslationPipeline : IDisposable
         try
         {
             StatusChanged?.Invoke("Đang dịch…", false);
-            using var bmp = ScreenCapture.Capture(cfg.Region);
+            using var bmp = ScreenCapture.Capture(cfg.Region, maskOwnWindows: true);
             var ocr = await _ocr.RecognizeAsync(bmp, cfg.SourceLanguage, cfg.OcrUpscale);
             var text = ocr.Text.Trim();
             if (text.Length == 0) { StatusChanged?.Invoke("Không tìm thấy chữ trong vùng", false); return; }
@@ -161,7 +161,7 @@ public sealed class TranslationPipeline : IDisposable
             return;
         }
 
-        using var bmp = ScreenCapture.Capture(cfg.Region);
+        using var bmp = ScreenCapture.Capture(cfg.Region, maskOwnWindows: true);
         var frame = _detector.Analyze(bmp);
 
         if (frame.IsBlack)

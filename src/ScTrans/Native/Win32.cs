@@ -48,6 +48,43 @@ internal static class Win32
     [DllImport("user32.dll")]
     public static extern bool DestroyIcon(IntPtr hIcon);
 
+    public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    public static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("user32.dll")]
+    public static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool GetWindowDisplayAffinity(IntPtr hWnd, out uint affinity);
+
+    /// <summary>
+    /// Khung (pixel vật lý) của các cửa sổ đang hiện của chính scTrans mà vẫn xuất hiện trong ảnh chụp
+    /// (cửa sổ chính, cài đặt, menu…). Overlay đã bị loại khỏi ảnh chụp nên không tính.
+    /// </summary>
+    public static List<System.Drawing.Rectangle> OwnCapturableWindowRects()
+    {
+        uint pid = (uint)Environment.ProcessId;
+        var rects = new List<System.Drawing.Rectangle>();
+        EnumWindows((hwnd, _) =>
+        {
+            GetWindowThreadProcessId(hwnd, out var owner);
+            if (owner != pid || !IsWindowVisible(hwnd) || IsIconic(hwnd)) return true;
+            if (GetWindowDisplayAffinity(hwnd, out var affinity) && affinity != WDA_NONE) return true;
+            if (GetWindowRect(hwnd, out var r) && r.Right > r.Left && r.Bottom > r.Top)
+                rects.Add(System.Drawing.Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom));
+            return true;
+        }, IntPtr.Zero);
+        return rects;
+    }
+
     public static void AddExStyle(IntPtr hwnd, int flags, bool add)
     {
         var style = (long)GetWindowLongPtr(hwnd, GWL_EXSTYLE);
