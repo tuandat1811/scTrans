@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Threading;
 using ScTrans.Core;
 using ScTrans.Native;
 using ScTrans.Translation;
@@ -112,14 +113,10 @@ public partial class App : Application
             _main.SetStatus(msg, true);
         }
 
-        if (Config.Region is null)
-        {
-            if (startHidden) _tray.Notify("scTrans", $"Nhấn {Config.HotkeySelectRegion} để chọn vùng màn hình cần dịch.");
-        }
-        else if (Config.AutoStartMonitoring)
-        {
+        if (Config.Region is null && startHidden)
+            _tray.Notify("scTrans", $"Nhấn {Config.HotkeySelectRegion} để chọn vùng màn hình cần dịch.");
+        else if (Config.Region is not null && Config.AutoStartMonitoring)
             _pipeline.Start();
-        }
 
         RefreshTray();
     }
@@ -156,7 +153,7 @@ public partial class App : Application
             if (mainWasVisible)
             {
                 _main.Hide();
-                Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Render);
+                Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
                 Thread.Sleep(150); // chờ hiệu ứng ẩn cửa sổ của Windows
             }
             var region = RegionSelectorForm.SelectRegion();

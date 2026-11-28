@@ -39,22 +39,14 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SourceLang.ItemsSource = new[] { new LanguageInfo(LanguageCodes.Auto, "Tự động phát hiện") }
-            .Concat(LanguageCodes.Supported).ToList();
+        SourceLang.ItemsSource = LanguageCodes.SourceOptions;
         TargetLang.ItemsSource = LanguageCodes.Supported;
-        Engine.ItemsSource = EngineOptions;
+        Engine.ItemsSource = TranslatorModes.Labels;
         DisplayMode.ItemsSource = DisplayModes.Labels;
         HistoryList.ItemsSource = _history;
         _history.CollectionChanged += (_, _) => UpdateHistoryHeader();
         UpdateHistoryHeader();
     }
-
-    public static IReadOnlyDictionary<string, string> EngineOptions { get; } = new Dictionary<string, string>
-    {
-        [TranslatorModes.GoogleThenMyMemory] = "Google → MyMemory dự phòng",
-        [TranslatorModes.GoogleOnly] = "Chỉ Google Dịch",
-        [TranslatorModes.MyMemoryOnly] = "Chỉ MyMemory",
-    };
 
     /// <summary>Đồng bộ giao diện với cấu hình và trạng thái hiện tại.</summary>
     public void SetState(AppConfig cfg, bool monitoring, bool overlayHidden)
@@ -109,9 +101,7 @@ public partial class MainWindow : Window
         bool showOriginal = !update.SkippedSameLanguage && update.Original != update.Translated;
         LatestOriginal.Text = update.Original;
         LatestOriginal.Visibility = showOriginal ? Visibility.Visible : Visibility.Collapsed;
-        LatestMeta.Text = update.SkippedSameLanguage
-            ? $"{update.SourceLanguage ?? "?"} · không cần dịch"
-            : $"{update.SourceLanguage ?? "?"} → {update.TargetLanguage}" + (update.Engine is null ? "" : $" · {update.Engine}");
+        LatestMeta.Text = update.Describe();
 
         if (_history.Count > 0 && _history[0].Original == update.Original && _history[0].Target == update.TargetLanguage)
             return;

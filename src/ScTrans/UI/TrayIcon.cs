@@ -97,8 +97,6 @@ public sealed class TrayIcon : IDisposable
     public void Notify(string title, string text, bool isError = false) =>
         _icon.ShowBalloonTip(4000, title, text, isError ? ToolTipIcon.Warning : ToolTipIcon.Info);
 
-    public Icon IconImage => _iconImage;
-
     private static Icon CreateIcon()
     {
         using var bmp = new Bitmap(32, 32);

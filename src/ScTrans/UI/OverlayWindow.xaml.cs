@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using ScTrans.Core;
 using ScTrans.Native;
 using Screen = System.Windows.Forms.Screen;
@@ -16,6 +18,10 @@ namespace ScTrans.UI;
 public partial class OverlayWindow : Window
 {
     private const double MinFontSize = 8;
+    private static readonly Brush ErrorBrush = Frozen(Color.FromRgb(0xFF, 0x8A, 0x80));
+    private static readonly Brush MutedBrush = Frozen(Color.FromRgb(0xAA, 0xAA, 0xAA));
+    private static readonly Brush DefaultReplaceBackground = Frozen(Color.FromArgb(0xF2, 0x14, 0x14, 0x14));
+    private static readonly Brush DefaultBackground = Frozen(Color.FromArgb(0xC8, 0x10, 0x10, 0x10));
 
     private IntPtr _hwnd;
     private AppConfig _config = new();
@@ -66,7 +72,7 @@ public partial class OverlayWindow : Window
         if (IsReplace)
         {
             SizeToContent = SizeToContent.Manual;
-            Root.Background = ParseBrush(config.ReplaceBackground, new SolidColorBrush(Color.FromArgb(0xF2, 0x14, 0x14, 0x14)));
+            Root.Background = ParseBrush(config.ReplaceBackground, DefaultReplaceBackground);
             Root.CornerRadius = new CornerRadius(3);
             Root.Padding = new Thickness(6, 3, 6, 3);
             ContentPanel.VerticalAlignment = VerticalAlignment.Center;
@@ -76,7 +82,7 @@ public partial class OverlayWindow : Window
         else
         {
             SizeToContent = SizeToContent.Height;
-            Root.Background = ParseBrush(config.OverlayBackground, new SolidColorBrush(Color.FromArgb(0xC8, 0x10, 0x10, 0x10)));
+            Root.Background = ParseBrush(config.OverlayBackground, DefaultBackground);
             Root.CornerRadius = new CornerRadius(6);
             Root.Padding = new Thickness(12, 8, 12, 8);
             ContentPanel.VerticalAlignment = VerticalAlignment.Top;
@@ -97,10 +103,7 @@ public partial class OverlayWindow : Window
         _skipped = update.SkippedSameLanguage;
         TranslatedText.Text = update.Translated;
         OriginalText.Text = update.Original;
-        _label = update.IsEmpty ? null
-            : update.SkippedSameLanguage
-                ? $"{update.SourceLanguage ?? "?"} (không cần dịch)"
-                : $"{update.SourceLanguage ?? "?"} → {update.TargetLanguage}" + (update.Engine is null ? "" : $" · {update.Engine}");
+        _label = update.IsEmpty ? null : update.Describe();
         RenderContent();
         UpdateVisibility();
         if (Log.DebugEnabled && ShouldShow()) DumpSnapshot();
@@ -118,12 +121,12 @@ public partial class OverlayWindow : Window
             {
                 if (ActualWidth < 1 || ActualHeight < 1) return;
                 var dpi = VisualTreeHelper.GetDpi(this);
-                var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                var rtb = new RenderTargetBitmap(
                     (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX), (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY),
                     dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
                 rtb.Render(Root);
-                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(rtb));
+                var encoder = new PngBitmapEncoder();
+                encoder.Frames.Add(BitmapFrame.Create(rtb));
                 Directory.CreateDirectory(AppPaths.LogDir);
                 using var fs = File.Create(Path.Combine(AppPaths.LogDir, "overlay-last.png"));
                 encoder.Save(fs);
@@ -132,7 +135,7 @@ public partial class OverlayWindow : Window
             {
                 Log.Debug("Không lưu được ảnh overlay: " + ex.Message);
             }
-        }, System.Windows.Threading.DispatcherPriority.Background);
+        }, DispatcherPriority.Background);
     }
 
     /// <summary>Thông báo trạng thái/lỗi; null để xoá.</summary>
@@ -168,7 +171,7 @@ public partial class OverlayWindow : Window
     private void SetStatusLine(string text, bool isError)
     {
         StatusText.Text = text;
-        StatusText.Foreground = isError ? new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x80)) : new SolidColorBrush(Color.FromRgb(0xAA, 0xAA, 0xAA));
+        StatusText.Foreground = isError ? ErrorBrush : MutedBrush;
         StatusText.Visibility = Visibility.Visible;
     }
 
@@ -297,14 +300,13 @@ public partial class OverlayWindow : Window
         MovedByUser?.Invoke(rect.Left, rect.Top);
     }
 
-    private static Brush ParseBrush(string? value, Brush fallback)
+    private static Brush ParseBrush(string? value, Brush fallback) =>
+        ColorUtil.TryParse(value, out var c) ? Frozen(c) : fallback;
+
+    private static Brush Frozen(Color c)
     {
-        try
-        {
-            if (!string.IsNullOrWhiteSpace(value) && ColorConverter.ConvertFromString(value) is Color c)
-                return new SolidColorBrush(c);
-        }
-        catch (FormatException) { }
-        return fallback;
+        var brush = new SolidColorBrush(c);
+        brush.Freeze();
+        return brush;
     }
 }

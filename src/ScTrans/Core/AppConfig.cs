@@ -13,6 +13,13 @@ public static class TranslatorModes
     public const string GoogleThenMyMemory = "GoogleThenMyMemory";
     public const string GoogleOnly = "GoogleOnly";
     public const string MyMemoryOnly = "MyMemoryOnly";
+
+    public static IReadOnlyDictionary<string, string> Labels { get; } = new Dictionary<string, string>
+    {
+        [GoogleThenMyMemory] = "Google Dịch → MyMemory dự phòng",
+        [GoogleOnly] = "Chỉ Google Dịch",
+        [MyMemoryOnly] = "Chỉ MyMemory (~5.000 ký tự/ngày)",
+    };
 }
 
 /// <summary>Cách hiển thị bản dịch.</summary>

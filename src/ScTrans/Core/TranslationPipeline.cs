@@ -12,6 +12,11 @@ public sealed record OverlayUpdate(
 {
     public bool IsEmpty => Original.Length == 0 && Translated.Length == 0;
     public static OverlayUpdate Empty(string target) => new("", "", null, target, null, false);
+
+    /// <summary>Nhãn ngắn như "ja → en · Google" hoặc "en · không cần dịch".</summary>
+    public string Describe() => SkippedSameLanguage
+        ? $"{SourceLanguage ?? "?"} · không cần dịch"
+        : $"{SourceLanguage ?? "?"} → {TargetLanguage}" + (Engine is null ? "" : $" · {Engine}");
 }
 
 /// <summary>
@@ -103,7 +108,7 @@ public sealed class TranslationPipeline : IDisposable
             if (text.Length == 0) { StatusChanged?.Invoke("Không tìm thấy chữ trong vùng", false); return; }
             _pending = text;
             _stableCount = cfg.StableFrames;
-            await TranslateAndPublishAsync(text, cfg, CancellationToken.None, force: true);
+            await TranslateAndPublishAsync(text, cfg, force: true, CancellationToken.None);
         }
         catch (Exception ex)
         {
@@ -211,10 +216,10 @@ public sealed class TranslationPipeline : IDisposable
         if (_lastSource is not null && TextUtil.Similarity(_pending, _lastSource) >= cfg.SimilarityThreshold) return;
         if (DateTime.UtcNow < _errorBackoffUntil) return;
 
-        await TranslateAndPublishAsync(_pending, cfg, ct, force: false).ConfigureAwait(false);
+        await TranslateAndPublishAsync(_pending, cfg, force: false, ct).ConfigureAwait(false);
     }
 
-    private async Task TranslateAndPublishAsync(string text, AppConfig cfg, CancellationToken ct, bool force)
+    private async Task TranslateAndPublishAsync(string text, AppConfig cfg, bool force, CancellationToken ct)
     {
         var target = cfg.TargetLanguage;
         var detected = cfg.SourceLanguage != LanguageCodes.Auto ? cfg.SourceLanguage : LanguageDetector.Detect(text);
@@ -225,16 +230,14 @@ public sealed class TranslationPipeline : IDisposable
             return;
         }
 
-        // Luôn để engine tự phát hiện nguồn khi đang ở chế độ auto (chính xác hơn heuristic).
-        var source = cfg.SourceLanguage;
-
         var wait = _lastTranslateCall + TimeSpan.FromMilliseconds(cfg.MinTranslateIntervalMs) - DateTime.UtcNow;
         if (wait > TimeSpan.Zero && !force) await Task.Delay(wait, ct).ConfigureAwait(false);
         _lastTranslateCall = DateTime.UtcNow;
 
         try
         {
-            var result = await _translator.TranslateAsync(text, source, target, ct).ConfigureAwait(false);
+            // Ở chế độ auto vẫn gửi "auto": engine phát hiện nguồn chính xác hơn heuristic.
+            var result = await _translator.TranslateAsync(text, cfg.SourceLanguage, target, ct).ConfigureAwait(false);
             _errorBackoffUntil = DateTime.MinValue;
             var src = result.DetectedSource ?? (detected == LanguageCodes.Auto ? null : detected);
             Publish(new OverlayUpdate(text, result.Text, src, target, result.Engine, LanguageCodes.SameLanguage(src, target)), text);

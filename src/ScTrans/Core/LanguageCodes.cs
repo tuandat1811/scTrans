@@ -21,6 +21,10 @@ public static class LanguageCodes
         new("es", "Español (Tây Ban Nha)"),
     ];
 
+    /// <summary>Danh sách ngôn ngữ nguồn: "Tự động phát hiện" + các ngôn ngữ hỗ trợ.</summary>
+    public static IReadOnlyList<LanguageInfo> SourceOptions { get; } =
+        [new(Auto, "Tự động phát hiện"), .. Supported];
+
     public static string Primary(string code) => code.Split('-')[0].ToLowerInvariant();
 
     /// <summary>Hai mã có cùng ngôn ngữ chính không (zh-CN ~ zh ~ zh-TW).</summary>
@@ -34,14 +38,12 @@ public static class LanguageCodes
     public static bool MatchesOcrTag(string code, string ocrTag)
     {
         var tag = ocrTag.ToLowerInvariant();
-        return code switch
+        var lower = code.ToLowerInvariant();
+        return lower switch
         {
-            "zh-CN" or "zh" => tag.StartsWith("zh-hans") || tag == "zh-cn",
-            "zh-TW" => tag.StartsWith("zh-hant") || tag == "zh-tw",
-            _ => tag == code.ToLowerInvariant() || tag.StartsWith(code.ToLowerInvariant() + "-"),
+            "zh-cn" or "zh" => tag.StartsWith("zh-hans", StringComparison.Ordinal) || tag == "zh-cn",
+            "zh-tw" => tag.StartsWith("zh-hant", StringComparison.Ordinal) || tag == "zh-tw",
+            _ => tag == lower || tag.StartsWith(lower + "-", StringComparison.Ordinal),
         };
     }
-
-    public static string DisplayName(string? code) =>
-        Supported.FirstOrDefault(l => l.Code == code)?.DisplayName ?? code ?? "?";
 }

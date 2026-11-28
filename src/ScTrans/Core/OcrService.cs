@@ -17,6 +17,7 @@ public sealed record OcrOutcome(string Text, string? RecognizerTag)
 /// </summary>
 public sealed class OcrService
 {
+    private static readonly string[] CjkOrder = ["ja", "zh-CN", "zh-TW", "ko"];
     private readonly Dictionary<string, OcrEngine> _engines = new();
     private readonly object _gate = new();
 
@@ -41,7 +42,7 @@ public sealed class OcrService
         }
 
         // 1) CJK: bộ nhận dạng CJK cũng đọc được chữ Latin cơ bản, nên chỉ chấp nhận khi thực sự ra chữ CJK.
-        string? firstCjk = new[] { "ja", "zh-CN", "zh-TW", "ko" }.Select(FindTag).FirstOrDefault(t => t is not null);
+        string? firstCjk = CjkOrder.Select(FindTag).FirstOrDefault(t => t is not null);
         if (firstCjk is not null)
         {
             var text = await RunAsync(firstCjk, sb, ct);
@@ -69,7 +70,7 @@ public sealed class OcrService
         // 3) Latin
         var latinTag = FindTag("en") ?? AvailableLanguages
             .Select(l => l.LanguageTag)
-            .FirstOrDefault(t => !t.StartsWith("zh") && !t.StartsWith("ja") && !t.StartsWith("ko"));
+            .FirstOrDefault(t => !CjkOrder.Any(c => LanguageCodes.SameLanguage(c, t)));
         if (latinTag is not null) return new OcrOutcome(await RunAsync(latinTag, sb, ct), latinTag);
 
         return firstCjk is null ? OcrOutcome.Empty : new OcrOutcome(await RunAsync(firstCjk, sb, ct), firstCjk);
@@ -86,7 +87,7 @@ public sealed class OcrService
     private string? FindTag(string code) =>
         AvailableLanguages.Select(l => l.LanguageTag).FirstOrDefault(t => LanguageCodes.MatchesOcrTag(code, t));
 
-    private string? DefaultTag() => AvailableLanguages.FirstOrDefault()?.LanguageTag;
+    private string? DefaultTag() => AvailableLanguages.Count > 0 ? AvailableLanguages[0].LanguageTag : null;
 
     private OcrEngine GetEngine(string tag)
     {
