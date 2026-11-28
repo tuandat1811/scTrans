@@ -16,6 +16,10 @@ public sealed class RegionSelectorForm : Form
     private readonly Rectangle _virtual;
     private Point? _start;
     private Rectangle _selection;
+    private Rectangle _sizeLabelRect;
+    private readonly Font _font = new("Segoe UI", 10f, FontStyle.Regular, GraphicsUnit.Point);
+
+    private const string Hint = "Kéo chuột để chọn vùng cần dịch  •  Esc / chuột phải để huỷ";
 
     public RegionRect? Result { get; private set; }
 
@@ -68,17 +72,56 @@ public sealed class RegionSelectorForm : Form
     protected override void OnMouseDown(MouseEventArgs e)
     {
         if (e.Button == MouseButtons.Right) { Close(); return; }
-        if (e.Button == MouseButtons.Left) { _start = e.Location; _selection = Rectangle.Empty; }
+        if (e.Button == MouseButtons.Left)
+        {
+            _start = e.Location;
+            _selection = Rectangle.Empty;
+            Invalidate(Inflated(HintRect())); // ẩn dòng hướng dẫn khi bắt đầu kéo
+        }
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        if (_start is not { } s) { Invalidate(new Rectangle(e.X - 200, e.Y - 60, 400, 120)); return; }
-        var old = _selection;
+        if (_start is not { } s) return;
+        var oldSelection = _selection;
+        var oldLabel = _sizeLabelRect;
         _selection = Rectangle.FromLTRB(Math.Min(s.X, e.X), Math.Min(s.Y, e.Y), Math.Max(s.X, e.X), Math.Max(s.Y, e.Y));
-        var dirty = Rectangle.Union(old, _selection);
-        dirty.Inflate(160, 40);
-        Invalidate(dirty);
+        _sizeLabelRect = SizeLabelRect();
+        // Vẽ lại đúng phần cũ + mới của khung chọn và nhãn kích thước, không để sót vệt.
+        Invalidate(Inflated(Rectangle.Union(oldSelection, _selection)));
+        if (!oldLabel.IsEmpty) Invalidate(Inflated(oldLabel));
+        Invalidate(Inflated(_sizeLabelRect));
+    }
+
+    private static Rectangle Inflated(Rectangle r)
+    {
+        if (r.IsEmpty) return r;
+        r.Inflate(4, 4);
+        return r;
+    }
+
+    private Rectangle LabelRect(string text, Point at)
+    {
+        var size = TextRenderer.MeasureText(text, _font);
+        return new Rectangle(at.X, at.Y, size.Width + 12, size.Height + 6);
+    }
+
+    private Rectangle SizeLabelRect()
+    {
+        if (_selection.IsEmpty) return Rectangle.Empty;
+        var text = SizeText();
+        var h = LabelRect(text, Point.Empty).Height;
+        return LabelRect(text, new Point(_selection.X, Math.Max(0, _selection.Y - h - 4)));
+    }
+
+    private string SizeText() => $"{_selection.Width} × {_selection.Height}";
+
+    /// <summary>Dòng hướng dẫn cố định ở giữa mép trên màn hình chính.</summary>
+    private Rectangle HintRect()
+    {
+        var primary = Screen.PrimaryScreen?.Bounds ?? _virtual;
+        var r = LabelRect(Hint, Point.Empty);
+        return new Rectangle(primary.X - _virtual.X + (primary.Width - r.Width) / 2, primary.Y - _virtual.Y + 24, r.Width, r.Height);
     }
 
     protected override void OnMouseUp(MouseEventArgs e)
@@ -93,6 +136,7 @@ public sealed class RegionSelectorForm : Form
         else
         {
             _selection = Rectangle.Empty;
+            _sizeLabelRect = Rectangle.Empty;
             Invalidate();
         }
     }
@@ -114,29 +158,25 @@ public sealed class RegionSelectorForm : Form
         {
             using var pen = new Pen(Color.FromArgb(255, 0, 170, 255), 2) { Alignment = PenAlignment.Outset };
             g.DrawRectangle(pen, _selection);
-            var label = $"{_selection.Width} × {_selection.Height}";
-            DrawLabel(g, label, new Point(_selection.X, Math.Max(0, _selection.Y - 26)));
+            DrawLabel(g, SizeText(), SizeLabelRect());
         }
         else if (_start is null)
         {
-            var cursor = PointToClient(Cursor.Position);
-            DrawLabel(g, "Kéo chuột để chọn vùng cần dịch  •  Esc / chuột phải để huỷ", new Point(cursor.X + 16, cursor.Y + 16));
+            DrawLabel(g, Hint, HintRect());
         }
     }
 
-    private static void DrawLabel(Graphics g, string text, Point at)
+    private void DrawLabel(Graphics g, string text, Rectangle rect)
     {
-        using var font = new Font("Segoe UI", 10f, FontStyle.Regular, GraphicsUnit.Point);
-        var size = g.MeasureString(text, font);
-        var rect = new RectangleF(at.X, at.Y, size.Width + 10, size.Height + 4);
-        using var bg = new SolidBrush(Color.FromArgb(220, 20, 20, 20));
+        using var bg = new SolidBrush(Color.FromArgb(230, 20, 20, 20));
         g.FillRectangle(bg, rect);
-        g.DrawString(text, font, Brushes.White, rect.X + 5, rect.Y + 2);
+        TextRenderer.DrawText(g, text, _font, rect, Color.White,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _screenshot.Dispose();
+        if (disposing) { _screenshot.Dispose(); _font.Dispose(); }
         base.Dispose(disposing);
     }
 }
