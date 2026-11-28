@@ -67,6 +67,7 @@ Overlay không xuất hiện trong ảnh chụp màn hình nên scTrans vẫn đ
 
 - Cấu hình: `%APPDATA%\scTrans\config.json`
 - Log (giữ 7 ngày): `%APPDATA%\scTrans\logs`
+- Đặt biến môi trường `SCTRANS_DATA_DIR` để dùng thư mục khác (test tự dùng thư mục tạm, không đụng dữ liệu thật).
 
 ## Test
 

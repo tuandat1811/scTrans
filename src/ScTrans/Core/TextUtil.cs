@@ -52,6 +52,18 @@ public static class TextUtil
         return 1.0 - (double)Levenshtein(a, b) / max;
     }
 
+    /// <summary>
+    /// Hai lần OCR có phải cùng một đoạn text không: giống nhau ≥ ngưỡng và độ dài gần như bằng nhau.
+    /// Điều kiện độ dài để chữ hiện dần (kiểu máy đánh chữ) không bị coi là "đã ổn định" hoặc "đã dịch rồi"
+    /// khi chỉ mới thêm vài ký tự cuối — nếu không, câu cuối cùng đầy đủ sẽ không bao giờ được dịch.
+    /// </summary>
+    public static bool SameText(string? a, string? b, double threshold)
+    {
+        int la = Compact(a).Length, lb = Compact(b).Length;
+        int tolerance = Math.Max(2, (int)(Math.Max(la, lb) * 0.02));
+        return Math.Abs(la - lb) <= tolerance && Similarity(a, b) >= threshold;
+    }
+
     private static string Compact(string? s)
     {
         if (string.IsNullOrEmpty(s)) return "";

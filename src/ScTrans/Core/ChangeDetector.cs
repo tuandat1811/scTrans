@@ -12,6 +12,7 @@ public sealed class ChangeDetector
     private const int ThumbWidth = 160;
     private const int PixelThreshold = 14;     // chênh lệch độ sáng 0..255 coi là "đổi"
     private const double ChangedFraction = 0.0015;
+    private const int BlackLevel = 2;
 
     private byte[]? _prev;
     private int _prevW, _prevH;
@@ -21,7 +22,8 @@ public sealed class ChangeDetector
     public FrameInfo Analyze(Bitmap bmp)
     {
         var thumb = Thumbnail(bmp, out int w, out int h);
-        bool black = thumb.All(v => v < 10);
+        // Nội dung DRM bị chụp ra đen tuyệt đối; cảnh tối trong game thì hiếm khi toàn bộ ≤ 2.
+        bool black = thumb.All(v => v <= BlackLevel);
 
         if (_prev is null || w != _prevW || h != _prevH)
         {
@@ -33,8 +35,10 @@ public sealed class ChangeDetector
         for (int i = 0; i < thumb.Length; i++)
             if (Math.Abs(thumb[i] - _prev[i]) > PixelThreshold) diff++;
 
-        _prev = thumb;
+        // So với khung hình đã OCR gần nhất (không phải khung ngay trước): phụ đề hiện/mờ dần đổi rất ít
+        // giữa hai lần quét liên tiếp nhưng cộng dồn lại vẫn phải được phát hiện.
         bool changed = diff >= Math.Max(1, (int)(thumb.Length * ChangedFraction));
+        if (changed) _prev = thumb;
         return new FrameInfo(changed, black);
     }
 

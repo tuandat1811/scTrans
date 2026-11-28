@@ -147,6 +147,9 @@ public partial class App : Application
         bool wasRunning = _pipeline.IsRunning;
         bool mainWasVisible = _main.IsVisible;
         _pipeline.Stop();
+        // Overlay nằm trên cùng sẽ che màn hình chọn vùng.
+        _overlay.ShowUpdate(OverlayUpdate.Empty(Config.TargetLanguage));
+        _overlay.ShowStatus(null, false);
         try
         {
             // Ẩn cửa sổ chính để nó không che màn hình cần chọn.
@@ -161,7 +164,6 @@ public partial class App : Application
             {
                 Log.Info($"Vùng mới: {region}");
                 UpdateConfig(c => c.Region = region);
-                _overlay.ShowUpdate(OverlayUpdate.Empty(Config.TargetLanguage));
                 _border.Flash(region, TimeSpan.FromSeconds(1.2));
                 _pipeline.Start();
             }
@@ -183,7 +185,9 @@ public partial class App : Application
         if (_pipeline.IsRunning)
         {
             _pipeline.Stop();
-            _overlay.ShowStatus("⏸ Tạm dừng theo dõi", false);
+            // Bản dịch cũ không còn khớp với màn hình (nhất là ở chế độ thay thế, nó sẽ che chữ mới).
+            _overlay.ShowUpdate(OverlayUpdate.Empty(Config.TargetLanguage));
+            _overlay.ShowStatus("Tạm dừng theo dõi", false);
         }
         else if (Config.Region is null)
         {
